@@ -45,12 +45,18 @@ const assets = new Map(Object.entries({
   '/hours.js':'text/javascript','/manifest.webmanifest':'application/manifest+json',
   '/icon.svg':'image/svg+xml','/sw.js':'text/javascript'
 }))
+const serveHost = process.env.TAILSCALE_HOST
+if (serveHost && !/^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net$/.test(serveHost))
+  throw new Error('TAILSCALE_HOST must be the Serve hostname without https:// or a trailing slash')
+
 createServer(async (req,res) => {
   const path = req.url === '/' ? '/index.html' : req.url
   const fail = code => res.writeHead(code).end()
   res.setHeader('Cache-Control','no-store')
-  if (req.headers.host !== '127.0.0.1:'+req.socket.localPort ||
-      (req.headers.origin && req.headers.origin !== 'http://'+req.headers.host)) return fail(403)
+  const {host,origin} = req.headers
+  const local = host === '127.0.0.1:'+req.socket.localPort
+  if (!local && (!serveHost || host !== serveHost)) return fail(403)
+  if (origin !== undefined && origin !== (local ? 'http://' : 'https://')+host) return fail(403)
   try {
     if (req.method === 'GET' && assets.has(path)) {
       const data = read('public'+path)
