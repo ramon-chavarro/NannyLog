@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#144e42"><title>NannyLog</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head><body><main>
+<header><strong><img src="/icon.svg" width="32" alt=""> NannyLog</strong>
+<button id="settings" aria-label="Identity settings">Settings</button></header>
+<section id="who"><h2>Who are you?</h2><button>Ramon</button> <button>Rosa</button></section>
+<p id="notice" role="status"></p>
+<button id="clock" disabled>Connecting…</button>
+<section id="status"></section>
+<section class="totals" aria-label="Hours worked">
+  <div>Today<strong id="today">—</strong><small id="todayDate"></small></div>
+  <div>This Week<strong id="total">—</strong><small id="dates"></small></div>
+</section>
+<header><h2>Recent shifts</h2><button id="download" disabled>Download CSV</button></header>
+<div id="history"></div>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+</main></body></html>
