@@ -18,7 +18,31 @@ Remove-Item Env:DEMO
 Use a normal window and an InPrivate or incognito window to choose different
 parents. Each browser remembers its choice in localStorage. Tap the name to switch.
 Identity only labels the clock-in. Anyone with local access can read and change shifts.
-Keep the server on loopback until household access and HTTPS are decided.
+
+## Private HTTPS on a Raspberry Pi
+
+Node still listens only on loopback. Tailscale Serve forwards HTTPS requests
+to it. Anyone allowed to reach this service can read and edit all shifts.
+Restrict access to the household in Tailscale before enabling it. Avoid Funnel.
+
+With Serve already forwarding to port 3030, stop the old Node process with
+Ctrl+C. From the repository on the Pi, replace the example hostname with the
+one shown by `tailscale serve status` (no scheme, port or trailing slash).
+
+```bash
+TAILSCALE_HOST=machine.example.ts.net npm start
+```
+
+Use the HTTPS URL in Safari with Tailscale connected. The variable applies
+only to this launch. Set it again on restart or in the service configuration.
+Without it, only the original loopback host is accepted.
+
+## Planned enhancement
+
+Give NannyLog its own private HTTPS name, such as
+`https://nannylog.example.ts.net`, while keeping the Pi's hostname available
+for other projects. Evaluate Tailscale Services and verify household-only
+access and synchronization on both phones before switching addresses.
 
 ## Storage and behavior
 
