@@ -1,0 +1,72 @@
+const { chromium } = require('playwright-core')
+const assert = require('node:assert/strict')
+const {spawn} = require('node:child_process')
+const server = spawn(process.execPath,['server.js'],{env:{...process.env,DEMO:'1',PORT:'0'},stdio:['ignore','pipe','inherit']})
+server.stdout.once('data', async line=>{
+  let browser
+  try {
+    const url = line.toString().trim()
+    browser = await chromium.launch({channel:'chrome'})
+    async function page(name) {
+      const p = await browser.newPage({viewport:{width:360,height:760}})
+      p.setDefaultTimeout(4000)
+      if (name==='Ramon') await p.addInitScript(()=>window.EventSource=class {})
+      await p.goto(url)
+      await p.getByText(name,{exact:true}).click()
+      await p.waitForSelector('#clock:enabled')
+      return p
+    }
+    const a = await page('Rosa'), b = await page('Ramon')
+    const rows = async()=> (await (await fetch(url+'/api')).json()).entries
+    await a.click('#clock')
+    await a.waitForSelector('#timer')
+    for (const p of [a,b]) {
+      await p.waitForFunction(()=>['#today','#total'].every(s=>/^\d{2}:\d{2}:\d{2}$/.test(document.querySelector(s).textContent)))
+      assert.ok(await p.evaluate(()=>document.querySelector('#today').offsetTop === document.querySelector('#total').offsetTop && document.documentElement.scrollWidth <= innerWidth))
+    }
+    assert.equal(await b.textContent('#clock'),'Clock In')
+    await b.click('#clock')
+    await b.waitForSelector('#timer')
+    assert.match(await b.textContent('#notice'),/Another/)
+    assert.equal((await rows()).length,1)
+    assert.equal((await rows())[0].logged_by,'Rosa')
+    await b.click('.edit')
+    await b.locator('input').evaluate(el=>{
+      el.valueAsNumber -= 3600000
+    })
+    await b.click('form button')
+    await a.waitForFunction(()=>document.querySelector('#timer').textContent.startsWith('01:'))
+    await a.click('#toast button')
+    await a.getByText(/Another/).waitFor()
+    assert.equal((await rows())[0].clock_out,null)
+    await b.reload()
+    await b.waitForSelector('#timer')
+    assert.match(await b.textContent('#timer'),/^01:/)
+    assert.match(await b.textContent('#settings'),/Ramon/)
+    await a.click('#clock')
+    await a.waitForSelector('article')
+    await b.evaluate(()=>window.dispatchEvent(new Event('focus')))
+    await b.waitForSelector('article')
+    await a.click('#toast button')
+    await a.waitForSelector('#timer')
+    await b.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')))
+    await b.waitForSelector('#timer')
+    await b.click('#clock')
+    await b.waitForSelector('article')
+    await b.click('.edit')
+    await b.locator('input').last().evaluate(el=>el.valueAsNumber -= 60000)
+    await b.click('form button')
+    await b.waitForSelector('form',{state:'detached'})
+    const [row] = await rows()
+    assert.equal(row.logged_by,'Rosa')
+    assert.ok(Math.abs(Date.parse(row.clock_out)-Date.parse(row.clock_in)-3540000)<30000)
+    const download = b.waitForEvent('download')
+    await b.click('#download')
+    const file = await (await download).path()
+    assert.ok(require('node:fs').readFileSync(file,'utf8').includes('Rosa,'+row.clock_in+','+row.clock_out))
+    console.log('Two-session checks passed')
+  } finally {
+    server.kill()
+    await browser?.close()
+  }
+})
