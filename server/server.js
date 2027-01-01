@@ -8,7 +8,7 @@ const folder = join(process.env.LOCALAPPDATA || homedir(), 'NannyLog')
 if (!process.env.DEMO) mkdirSync(folder, {recursive:true})
 const db = new DatabaseSync(process.env.DEMO ? ':memory:' : join(folder,'hours.sqlite'))
 const read = path => readFileSync(new URL(path, import.meta.url))
-db.exec(read('schema.sql').toString())
+db.exec(read('../database/ddl/schema.sql').toString())
 const entries = () => db.prepare('SELECT * FROM time_entries ORDER BY clock_in DESC').all()
 const listeners = new Set()
 let revision = crypto.randomUUID()
@@ -31,6 +31,12 @@ function update(body) {
       Number.isFinite(Date.parse(t)) && new Date(t).toISOString() === t
     if (!valid(start) || (id === active?.id ? end !== null : !valid(end) || end < start)) return false
     if (!db.prepare('UPDATE time_entries SET clock_in=?, clock_out=? WHERE id=?').run(start,end,id).changes) return false
+  } else if (action === 'delete' && typeof id === 'string') {
+    const row = db.prepare('DELETE FROM time_entries WHERE id=? RETURNING *').get(id)
+    if (!row) return false
+    next = () => db.prepare(`INSERT INTO time_entries
+      (id,logged_by,clock_in,clock_out,notes,created_at) VALUES (?,?,?,?,?,?)`)
+      .run(row.id,row.logged_by,row.clock_in,row.clock_out,row.notes,row.created_at)
   } else if (action === 'undo' && undo && Date.now() <= undo.until) {
     undo.run()
   } else return false
@@ -59,7 +65,7 @@ createServer(async (req,res) => {
   if (origin !== undefined && origin !== (local ? 'http://' : 'https://')+host) return fail(403)
   try {
     if (req.method === 'GET' && assets.has(path)) {
-      const data = read('public'+path)
+      const data = read('../public'+path)
       return res.writeHead(200,{'Content-Type':assets.get(path)+'; charset=utf-8'}).end(data)
     }
     if (req.method === 'GET' && path === '/events') {

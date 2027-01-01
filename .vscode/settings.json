@@ -1,0 +1,11 @@
+{
+  "sqltools.connections": [
+    {
+      "name": "NannyLog Local",
+      "driver": "SQLite",
+      "database": "C:/Users/ramon/AppData/Local/NannyLog/hours.sqlite",
+      "previewLimit": 50
+    }
+  ],
+  "sqltools.useNodeRuntime": true
+}
