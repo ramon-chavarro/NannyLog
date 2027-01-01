@@ -6,7 +6,7 @@ import {request} from 'node:http'
 const host = 'machine.example.ts.net'
 for (const enabled of [false,true]) {
   test('Serve hostname enabled: '+enabled, {timeout:10000}, async t => {
-    const server = spawn(process.execPath,['server.js'],{
+    const server = spawn(process.execPath,['server/server.js'],{
       env:{...process.env,DEMO:'1',PORT:'0',TAILSCALE_HOST:enabled ? host : ''}
     })
     t.after(()=>server.kill())

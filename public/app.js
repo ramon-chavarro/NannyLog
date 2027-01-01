@@ -9,7 +9,7 @@ function controls() {
   $('#settings').textContent = parent ? parent+' ⚙' : 'Settings'
   clock.disabled = !parent || saving || !connected
   $('#download').disabled = !connected || saving || !state?.entries.length
-  document.querySelectorAll('form button, #toast button, .edit').forEach(b=>b.disabled=saving || !connected)
+  document.querySelectorAll('form button, #toast button, .edit, .trash').forEach(b=>b.disabled=saving || !connected)
 }
 $('#who').hidden = !!parent
 $('#settings').onclick = ()=>$('#who').hidden = !$('#who').hidden
@@ -56,6 +56,41 @@ function edit(row,card) {
   }
   card.after(form)
 }
+function shiftActions(row,card) {
+  const completed = !!row.clock_out
+  const action = completed ? 'Delete shift' : 'Discard shift'
+  const details = date(row.clock_in)+' · '+time(row.clock_in)+
+    (completed ? ' – '+date(row.clock_out)+' · '+time(row.clock_out) : '')+' · '+row.logged_by
+  card.querySelector('.edit').onclick = ()=>edit(row,card)
+  const trash = document.createElement('button')
+  trash.className = 'trash'
+  trash.title = action
+  trash.setAttribute('aria-label',action+' · '+details)
+  trash.innerHTML = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>`
+  card.append(trash)
+  trash.onclick = ()=>{
+    $('form')?.remove()
+    const revision = state.revision
+    const form = document.createElement('form')
+    form.className = 'confirm'
+    form.setAttribute('aria-label','Confirm shift deletion')
+    form.innerHTML = `<b>${completed ? 'Delete this shift?' : 'Discard active shift?'}</b>
+      <small></small><p>${completed ? 'This will remove the shift from both phones and the hours totals.' :
+        'This will stop the timer and remove this shift from both phones.'}</p>
+      <div><button type="button">Cancel</button> <button class="danger">${action}</button></div>`
+    form.querySelector('small').textContent = details
+    const cancel = form.querySelector('button')
+    cancel.onclick = ()=>{ form.remove(); trash.focus() }
+    form.onsubmit = e=>{
+      e.preventDefault()
+      write({action:'delete',id:row.id},revision)
+    }
+    card.after(form)
+    cancel.focus()
+  }
+}
 function render() {
   $('form')?.remove()
   active = state.entries.find(r=>!r.clock_out)
@@ -65,7 +100,7 @@ function render() {
   if (active) {
     status.textContent = 'Clocked in at '+time(active.clock_in)+' by '+active.logged_by
     status.insertAdjacentHTML('beforeend','<div id="timer"></div><button class="edit">Edit start time</button>')
-    $('#status button').onclick = ()=>edit(active,status)
+    shiftActions(active,status)
   }
   const history = $('#history')
   history.replaceChildren()
@@ -75,7 +110,7 @@ function render() {
     card.querySelector('b').textContent = date(row.clock_in)+' · '+elapsed(duration(row))
     const endDate = date(row.clock_in) === date(row.clock_out) ? '' : date(row.clock_out)+' '
     card.querySelector('small').textContent = time(row.clock_in)+' – '+endDate+time(row.clock_out)+' · '+row.logged_by
-    card.querySelector('button').onclick = ()=>edit(row,card)
+    shiftActions(row,card)
     history.append(card)
   }
   if (!history.children.length) history.textContent = 'Completed shifts will appear here.'
@@ -85,7 +120,7 @@ function render() {
 function accept(data) {
   connected = true
   if (state?.revision !== data.revision) {
-    if ($('form') && !saving) $('#notice').textContent = 'Shifts changed. Please review before editing again.'
+    if ($('form') && !saving) $('#notice').textContent = 'Shifts changed. Please review before trying again.'
     state = data
     render()
   }
@@ -122,8 +157,8 @@ async function write(change,revision=state.revision) {
     if (!res.ok) $('#notice').textContent = res.status === 409 ?
       'Another change came first. Showing the latest shifts.' :
       'Change unavailable. Check the times or Undo deadline.'
-    else if (['in','out'].includes(change.action)) {
-      $('#toast span').textContent = 'Clocked '+change.action
+    else if (['in','out','delete'].includes(change.action)) {
+      $('#toast span').textContent = change.action === 'delete' ? 'Shift deleted' : 'Clocked '+change.action
       $('#toast button').onclick = ()=>write({action:'undo'},data.revision)
       toast.hidden = false
       clearTimeout(timeout)

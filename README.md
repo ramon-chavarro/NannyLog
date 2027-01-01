@@ -46,6 +46,10 @@ access and synchronization on both phones before switching addresses.
 
 ## Storage and behavior
 
+Keep table and index definitions in [database/ddl/schema.sql](database/ddl/schema.sql).
+The server runs this file at startup. Save queries you run manually in
+[database/sql](database/sql/). The server skips that folder.
+
 The single Node process creates a SQLite database at
 `%LOCALAPPDATA%\NannyLog\hours.sqlite` on Windows. Demo mode uses memory.
 Run only one server per database. The schema uses UUID strings and canonical
@@ -59,9 +63,12 @@ with UTC timestamps and full durations through download time for open shifts.
 Edits use local time. Clock-in attribution stays unchanged.
 
 GET /api returns entries and a revision. POST /api accepts JSON with that revision
-and an action of in (parent), out (id), edit (id, start, end), or undo.
+and an action of in (parent), out (id), edit (id, start, end), delete (id), or undo.
 Use null end for active edits. Any intervening write invalidates the revision
-(HTTP 409). Undo is available briefly for the latest clock action only and
+(HTTP 409). Tap the trash icon beside Edit to discard an active shift or delete
+a completed shift. Confirming removes it from both phones, totals and future CSV
+exports. Undo briefly restores the original shift, including its start time.
+Undo applies only to the latest clock action or deletion and
 expires on server restart. Undoing clock-in removes that newly created shift.
 GET /events streams change notifications so other browsers refresh immediately.
 The service worker caches only app files. Shared data and writes require the server.

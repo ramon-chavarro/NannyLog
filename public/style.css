@@ -20,6 +20,17 @@ small{display:block;color:#50655e;margin-top:4px}
 .totals div+div{border-left:1px solid #dae0d8}
 article{padding:16px 0;border-bottom:1px solid #dae0d8}
 article button{flex-shrink:0}
+article .edit{margin-left:auto}
+.trash{width:44px;padding:0;color:#a33d30;border-color:#dfbcb4;background:#fff9f7}
+.trash:hover{background:#fbe9e4}
+.trash svg{vertical-align:middle}
+#status .trash{margin-left:6px}
+form.confirm{margin:10px 0;background:#fff9f7;border:1px solid #e2b9b1}
+.confirm b{color:#903418}
+.confirm p{font-size:14px;line-height:1.45}
+.confirm div{text-align:right}
+.danger{background:#a33d30;color:white;border-color:#a33d30}
+.danger:hover{background:#903418}
 form{padding:12px;background:white;border-radius:12px;text-align:left}
 input{display:block;width:100%;margin:6px 0 14px}
 #notice{color:#903418}
